@@ -17,6 +17,7 @@
       </div>
       <div class="badges">
         <span class="badge">Runs on Atlassian-hosted models</span>
+        <span class="badge hidden" id="live-badge"><span class="live-dot"></span>Live</span>
         <span class="badge" id="ledger-badge">Ledger …</span>
         <span class="badge seeded hidden" id="demo-badge">Demo mode: seeded data</span>
       </div>
@@ -29,8 +30,10 @@
         step: corrections arrive as evidence, a quorum promotes a lesson, poisoning attempts are rejected.
         Nothing to connect.
       </p>
-      <button class="primary" id="start-demo">Start demo</button>
+      <button class="primary" id="start-demo">Start the guided demo</button>
     </section>
+
+    <section id="tour" class="card tour hidden" aria-live="polite"></section>
 
     <div id="notice" class="card rejected hidden" role="alert"></div>
 

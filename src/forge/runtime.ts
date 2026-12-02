@@ -1,5 +1,6 @@
 /** Shared wiring for Forge handlers. */
 import { Queue } from '@forge/events';
+import { publishGlobal } from '@forge/realtime';
 import api, { route } from '@forge/api';
 import { Engine } from '../core/engine';
 import { SqlStore } from '../store/sql';
@@ -7,6 +8,9 @@ import { llmWriter } from './llm';
 import { buildRequester } from '../core/retrieve';
 
 export const store = new SqlStore();
+
+/** Realtime channel the console listens on to refresh live. */
+export const LEDGER_CHANNEL = 'lorehive-ledger';
 
 export const queues = {
   harvest: new Queue({ key: 'lorehive-harvest' }),
@@ -19,6 +23,9 @@ export function engine(opts: { demo?: boolean } = {}) {
     writer: opts.demo ? undefined : llmWriter,
     onEvent: async (type, subject, payload) => {
       console.log(`Ledger: ${type} ${subject}${payload.topic ? ` (topic ${payload.topic})` : ''}`);
+      // A ping only: the console re-reads its state through its admin-only resolver,
+      // so nothing about lessons goes over the app-wide channel.
+      await publishGlobal(LEDGER_CHANNEL, { type }).catch((err) => console.warn('Realtime publish failed', err));
       if (type === 'lesson.promoted' || type === 'lesson.superseded' || type === 'lesson.retired' || type === 'lesson.vetoed') {
         await queues.propagate.push({ body: { reason: type, lessonId: subject } });
       }

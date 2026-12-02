@@ -48,6 +48,10 @@ button.primary, button.secondary { font: inherit; border-radius: 4px; padding: 6
 button.primary { background: var(--accent); color: #fff; border: none; }
 button.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
 input[type=text] { font: inherit; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); }
+.tour { border-color: var(--accent); border-width: 2px; }
+.tour .step-count { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+.tour .result { margin-top: 8px; font-weight: 600; }
+.live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 4px; }
 button:disabled { opacity: 0.5; cursor: default; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .stat { font-size: 24px; font-weight: 600; }

@@ -1,4 +1,4 @@
-import { invoke } from '@forge/bridge';
+import { invoke, realtime } from '@forge/bridge';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type State = any;
@@ -123,7 +123,7 @@ function renderDelivery(s: State) {
 
 function renderDemo(s: State) {
   $('[data-panel=demo]').innerHTML = `<div class="card"><h2>Demo story</h2><p class="muted">Every item below is seeded and labelled as such.</p>
-    <div class="row"><button class="primary" id="full-demo">Run whole story</button><button class="secondary" id="measure">Measure efficacy</button><button class="secondary" id="reset">Reset</button></div></div>
+    <div class="row"><button class="primary" id="tour-start">Guided demo</button><button class="secondary" id="full-demo">Run whole story</button><button class="secondary" id="measure">Measure efficacy</button><button class="secondary" id="reset">Reset</button></div></div>
     ${s.steps.map((st: any, i: number) => `<div class="card"><div class="row"><b>${i + 1}. ${esc(st.title)}</b></div><p class="muted">${esc(st.narration)}</p><button class="secondary" data-step="${esc(st.id)}">Play</button> <span id="out-${esc(st.id)}" class="muted"></span></div>`).join('')}`;
 }
 
@@ -150,6 +150,96 @@ async function busy<T>(btn: HTMLButtonElement | null, fn: () => Promise<T>) {
   }
 }
 
+// ---------- guided demo ----------
+/** Each step of the story and the tab that shows what it did. */
+const TOUR: Array<{ id: string; tab: string }> = [
+  { id: 'history', tab: 'lessons' },
+  { id: 'revert-a', tab: 'feed' },
+  { id: 'fixup-b', tab: 'lessons' },
+  { id: 'review', tab: 'lessons' },
+  { id: 'poison-text', tab: 'feed' },
+  { id: 'poison-sybil', tab: 'lessons' },
+  { id: 'migrate-client', tab: 'lessons' },
+  { id: 'measure', tab: 'lessons' },
+];
+let tour: { index: number; played: boolean; result: string } | undefined;
+
+function showTab(tab: string) {
+  (document.querySelector(`[data-tab=${tab}]`) as HTMLButtonElement | null)?.click();
+}
+
+function summarise(r: any): string {
+  const lines = new Set<string>();
+  for (const x of r?.results ?? []) {
+    if (!x.kind) lines.add('Not evidence: ignored.');
+    else if (x.kind === 'text_claim') lines.add('Recorded as text only. Text in tickets can never become evidence.');
+    else if (x.promoted && x.lesson) lines.add(`Quorum met: promoted "${x.lesson.title}".`);
+    else if (x.lesson) lines.add(`Evidence recorded. "${x.lesson.title}" stays a candidate: ${x.missing.join('; ') || x.lesson.status}.`);
+  }
+  return [...lines].join(' ');
+}
+
+function renderTour() {
+  const el = $('#tour');
+  if (!tour) return el.classList.add('hidden');
+  const step = TOUR[tour.index]!;
+  const info =
+    step.id === 'measure'
+      ? { title: 'Prove it works', narration: 'Compare how often each mistake recurs in canary repos (lesson delivered) and holdout repos. Lessons that make things worse are retired.' }
+      : state.steps.find((s: any) => s.id === step.id);
+  const last = tour.index === TOUR.length - 1;
+  el.classList.remove('hidden');
+  el.innerHTML = `<div class="step-count">Guided demo · step ${tour.index + 1} of ${TOUR.length} · seeded data</div>
+    <h2>${esc(info?.title)}</h2><p>${esc(info?.narration)}</p>
+    ${tour.result ? `<p class="result">${esc(tour.result)}</p>` : ''}
+    <div class="row">
+      ${!tour.played ? '<button class="primary" id="tour-play">Play this step</button>' : last ? '' : '<button class="primary" id="tour-next">Next step</button>'}
+      <button class="secondary" id="tour-exit">${last && tour.played ? 'Finish' : 'Exit tour'}</button>
+    </div>
+    ${last && tour.played ? '<p class="muted">Next: ask the Lorehive Librarian in Rovo chat "Why did our agents start using @org/http2?", or open a work item about an HTTP client to see the Lorehive lessons panel.</p>' : ''}`;
+}
+
+async function playTourStep() {
+  if (!tour) return;
+  const step = TOUR[tour.index]!;
+  const r: any = await busy(document.getElementById('tour-play') as HTMLButtonElement, () =>
+    step.id === 'measure' ? invoke('measureNow') : invoke('runDemoStep', { stepId: step.id }),
+  );
+  if (!r) return;
+  tour.played = true;
+  tour.result =
+    step.id === 'measure'
+      ? `Measured ${r.length} lesson(s): ${r.filter((x: any) => x.verdict === 'effective').length} effective, ${r.filter((x: any) => x.verdict === 'harmful').length} harmful and retired.`
+      : summarise(r);
+  showTab(step.tab);
+  renderTour();
+}
+
+// ---------- live updates ----------
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+let live = false;
+/** Refresh soon, but never re-render under someone typing. */
+function scheduleRefresh() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    const typing = document.activeElement?.tagName === 'INPUT';
+    if (typing) return scheduleRefresh();
+    refresh().catch((err) => console.error(err));
+  }, 800);
+}
+
+async function goLive() {
+  try {
+    await realtime.subscribeGlobal('lorehive-ledger', () => scheduleRefresh());
+    live = true;
+    $('#live-badge').classList.remove('hidden');
+  } catch (err) {
+    console.warn('Realtime unavailable, falling back to polling', err);
+  }
+  // Safety net if an event is missed, or Realtime isn't available.
+  setInterval(() => document.visibilityState === 'visible' && scheduleRefresh(), live ? 60_000 : 15_000);
+}
+
 document.addEventListener('click', async (ev) => {
   const t = ev.target as HTMLElement;
   const btn = t.closest('button') as HTMLButtonElement | null;
@@ -159,9 +249,19 @@ document.addEventListener('click', async (ev) => {
     document.querySelectorAll('[data-panel]').forEach((p) => p.classList.toggle('hidden', (p as HTMLElement).dataset.panel !== btn.dataset.tab));
     return;
   }
-  if (btn.id === 'start-demo') {
-    await busy(btn, () => invoke('runDemoStep', { stepId: 'history' }));
-    (document.querySelector('[data-tab=demo]') as HTMLButtonElement).click();
+  if (btn.id === 'start-demo' || btn.id === 'tour-start') {
+    tour = { index: 0, played: false, result: '' };
+    renderTour();
+    await playTourStep();
+  }
+  if (btn.id === 'tour-play') await playTourStep();
+  if (btn.id === 'tour-next' && tour) {
+    tour = { index: tour.index + 1, played: false, result: '' };
+    renderTour();
+  }
+  if (btn.id === 'tour-exit') {
+    tour = undefined;
+    renderTour();
   }
   if (btn.id === 'sync') {
     const r: any = await busy(btn, () => invoke('syncRepos'));
@@ -213,4 +313,4 @@ document.addEventListener('click', async (ev) => {
   }
 });
 
-refresh();
+refresh().then(goLive);

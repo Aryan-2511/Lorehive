@@ -79,7 +79,16 @@ resolver.define('getState', async () => {
 resolver.define('runDemoStep', async ({ payload }) => {
   await store.setMeta('demo', 'on');
   const { step, results } = await runDemoStep(engine({ demo: true }), String(payload.stepId));
-  return { step: step.id, results: results.map((r) => ({ kind: r.evidence?.kind, promoted: r.decision?.promote ?? false, missing: r.decision?.missing ?? [] })) };
+  return {
+    step: step.id,
+    results: results.map((r) => ({
+      kind: r.evidence?.kind,
+      promoted: r.decision?.promote ?? false,
+      missing: r.decision?.missing ?? [],
+      people: r.decision?.distinctActors.length ?? 0,
+      lesson: r.lesson && { id: r.lesson.id, title: r.lesson.title, status: r.lesson.status },
+    })),
+  };
 });
 
 resolver.define('runFullDemo', async () => {
