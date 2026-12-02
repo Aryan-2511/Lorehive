@@ -12,3 +12,5 @@ export {
 export { handler as consoleResolver } from './forge/console';
 export { onGraphConnectionChange } from './forge/graph';
 export { handler as issuePanelResolver } from './forge/issue-panel';
+export { handler as confluenceResolver } from './forge/confluence';
+export { consultLorehiveAction } from './forge/automation';

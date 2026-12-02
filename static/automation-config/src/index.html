@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Consult Lorehive</title>
+    <link rel="stylesheet" href="./console.css" />
+    <style>body { padding: 8px; background: transparent; } label { display: block; font-weight: 600; margin-bottom: 4px; } input[type=text] { width: 100%; }</style>
+  </head>
+  <body>
+    <form id="form">
+      <label for="issueKey">Work item</label>
+      <input type="text" id="issueKey" name="issueKey" />
+      <p class="muted">Usually <code>{{issue.key}}</code>, the work item that triggered the rule.</p>
+      <p id="error" class="rejected hidden"></p>
+      <p class="muted">Lorehive comments the lessons that apply to this work item. Add <b>Use Rovo agent</b> after this step so the agent reads them. Only lessons from this work item's project, or from repos without a project, are included.</p>
+    </form>
+    <script src="./config.js"></script>
+  </body>
+</html>

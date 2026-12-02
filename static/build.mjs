@@ -7,6 +7,8 @@ const root = new URL('.', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$
 const PAGES = [
   { dir: 'console', entry: 'console.ts' },
   { dir: 'issue-panel', entry: 'panel.ts' },
+  { dir: 'confluence', entry: 'library.ts' },
+  { dir: 'automation-config', entry: 'config.ts' },
 ];
 
 for (const page of PAGES) {

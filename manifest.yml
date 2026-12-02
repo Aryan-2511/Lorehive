@@ -19,6 +19,28 @@ modules:
       resource: issue-panel
       resolver:
         function: issue-panel-resolver-fn
+  # ---------- Confluence: what agents learned, for non-engineers ----------
+  confluence:globalPage:
+    - key: lorehive-library
+      title: Lorehive lessons
+      route: lorehive
+      icon: https://raw.githubusercontent.com/Aryan-2511/Lorehive/main/static/brand/lorehive-light.svg
+      resource: confluence
+      resolver:
+        function: confluence-resolver-fn
+  confluence:contentBylineItem:
+    - key: lorehive-byline
+      title: Agent lessons
+      tooltip: Lessons AI agents follow that relate to this page
+      icon: https://raw.githubusercontent.com/Aryan-2511/Lorehive/main/static/brand/lorehive-light.svg
+      resource: confluence
+      resolver:
+        function: confluence-resolver-fn
+  # ---------- Jira Automation: Consult Lorehive before Use Rovo agent ----------
+  automation:actionProvider:
+    - key: lorehive-automation
+      actions:
+        - consult-lorehive
   # ---------- Harvest ----------
   webtrigger:
     - key: github-webhook
@@ -81,6 +103,20 @@ modules:
         - propose-veto
         - lessons-for
   action:
+    - key: consult-lorehive
+      name: Consult Lorehive
+      function: consult-lorehive-fn
+      actionVerb: UPDATE
+      description: |
+        Comment the organisation's lessons for this work item, so a following "Use Rovo agent" step reads them.
+      config:
+        resource: automation-config
+      inputs:
+        issueKey:
+          title: Work item
+          type: string
+          required: true
+          description: The work item key, usually {{issue.key}}.
     - key: lessons-for
       name: lessons_for
       function: lessons-for-fn
@@ -237,17 +273,27 @@ modules:
       handler: index.onGraphConnectionChange
     - key: issue-panel-resolver-fn
       handler: index.issuePanelResolver
+    - key: confluence-resolver-fn
+      handler: index.confluenceResolver
+    - key: consult-lorehive-fn
+      handler: index.consultLorehiveAction
 
 resources:
   - key: console
     path: static/console/build
   - key: issue-panel
     path: static/issue-panel/build
+  - key: confluence
+    path: static/confluence/build
+  - key: automation-config
+    path: static/automation-config/build
 
 permissions:
   scopes:
     - read:jira-work
     - read:jira-user
+    - write:jira-work
+    - read:page:confluence
     - write:object:jira
     - read:object:jira
     - delete:object:jira
