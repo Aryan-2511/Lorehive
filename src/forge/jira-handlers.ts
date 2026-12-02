@@ -65,7 +65,7 @@ export async function onIssueUpdated(event: IssueEvent) {
 
 const ADDRESSES_AGENTS = /\b(agents?|ai|copilot|claude|cursor|rovo|llm)\b[\s\S]{0,80}\b(must|always|never|should|required?)\b/i;
 
-function adfText(node: unknown): string {
+export function adfText(node: unknown): string {
   if (!node || typeof node !== 'object') return typeof node === 'string' ? node : '';
   const n = node as { text?: string; content?: unknown[] };
   return (n.text ?? '') + (n.content ?? []).map(adfText).join(' ');

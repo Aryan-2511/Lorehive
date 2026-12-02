@@ -12,7 +12,7 @@
     "lint:forge": "forge lint",
     "deploy": "npm run build:ui && forge deploy",
     "deploy:prod": "npm run build:ui && forge deploy -e production",
-    "build:ui": "node static/console/build.mjs"
+    "build:ui": "node static/build.mjs"
   },
   "dependencies": {
     "@forge/api": "^8.4.0",

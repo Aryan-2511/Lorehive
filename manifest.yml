@@ -12,6 +12,13 @@ modules:
       resource: console
       resolver:
         function: console-resolver-fn
+  jira:issuePanel:
+    - key: lorehive-issue-panel
+      title: Lorehive lessons
+      icon: https://raw.githubusercontent.com/Aryan-2511/Lorehive/main/static/brand/lorehive-light.svg
+      resource: issue-panel
+      resolver:
+        function: issue-panel-resolver-fn
   # ---------- Harvest ----------
   webtrigger:
     - key: github-webhook
@@ -228,10 +235,14 @@ modules:
       handler: index.proposeVetoAction
     - key: graph-connection-fn
       handler: index.onGraphConnectionChange
+    - key: issue-panel-resolver-fn
+      handler: index.issuePanelResolver
 
 resources:
   - key: console
     path: static/console/build
+  - key: issue-panel
+    path: static/issue-panel/build
 
 permissions:
   scopes:
