@@ -48,12 +48,29 @@ export function rankForStatic(lessons: Lesson[]): Lesson[] {
   );
 }
 
-function line(l: Lesson): string {
-  const cite = l.citations[0] ? ` ([evidence](${l.citations[0]}))` : '';
+/** Web URL prefix of a repo key, e.g. "github:acme/web" -> "https://github.com/acme/web/". */
+export function repoUrlPrefix(repo: string): string | undefined {
+  const [host, path] = repo.split(':');
+  if (!path) return undefined;
+  if (host === 'github') return `https://github.com/${path}/`;
+  if (host === 'bitbucket') return `https://bitbucket.org/${path}/`;
+  return undefined;
+}
+
+/**
+ * A compiled file can be read by anyone who can read the target repo, so it
+ * only links evidence from that same repo. Links to other repos would reveal
+ * their names and PRs; agents get those through `lessons_for`, which checks
+ * what the requesting user can access.
+ */
+function line(l: Lesson, repo?: string): string {
+  const prefix = repo ? repoUrlPrefix(repo) : undefined;
+  const citation = repo ? l.citations.find((c) => !!prefix && c.startsWith(prefix)) : l.citations[0];
+  const cite = citation ? ` ([evidence](${citation}))` : '';
   return `- **${l.title}.** ${l.rule}${cite} \`${l.id}\``;
 }
 
-export function compileBlock(lessons: Lesson[], target: Target, rev: number): CompiledBlock {
+export function compileBlock(lessons: Lesson[], target: Target, rev: number, opts: { repo?: string } = {}): CompiledBlock {
   const active = rankForStatic(lessons.filter((l) => l.status === 'promoted'));
   const header =
     '## Lessons from your organisation\n' +
@@ -65,7 +82,7 @@ export function compileBlock(lessons: Lesson[], target: Target, rev: number): Co
   // reserve room for the footer + markers (~200 bytes)
   const room = target.budget - Buffer.byteLength(header) - 200;
   for (const l of active) {
-    const ln = line(l) + '\n';
+    const ln = line(l, opts.repo) + '\n';
     if (Buffer.byteLength(lines + ln) <= room) {
       lines += ln;
       included.push(l.id);

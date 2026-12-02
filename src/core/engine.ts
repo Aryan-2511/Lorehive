@@ -145,7 +145,7 @@ export class Engine {
     const files = [];
     for (const f of formats) {
       const target = TARGETS[f];
-      const compiled = compileBlock(lessons, target, rev);
+      const compiled = compileBlock(lessons, target, rev, { repo });
       files.push({ path: target.path, content: upsertBlock(current[f], compiled, f), compiled });
       await this.store.addIssuedSha(repo, compiled.sha);
     }

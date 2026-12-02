@@ -11,6 +11,7 @@ import { compileBlock, TARGETS } from '../core/compile';
 import { DEMO_PROJECTS, DEMO_REPOS, DEMO_STEPS, FLEET, seededActivity } from '../demo/seed';
 import { resetDemo, runDemoStep, runFullDemo } from '../demo/runner';
 import { engine, queues, repoConfigs, store } from './runtime';
+import { graphStatus } from './graph';
 
 const resolver = new Resolver();
 
@@ -27,12 +28,13 @@ async function githubWebhookUrl(): Promise<string | undefined> {
 
 resolver.define('getState', async () => {
   const webhookUrl = await githubWebhookUrl();
-  const [lessons, evidence, ledger, demo, repos] = await Promise.all([
+  const [lessons, evidence, ledger, demo, repos, graph] = await Promise.all([
     store.listLessons(),
     store.listEvidence(100),
     store.listLedger(100),
     store.getMeta('demo'),
     repoConfigs(),
+    graphStatus(),
   ]);
 
   const enriched = await Promise.all(
@@ -69,6 +71,7 @@ resolver.define('getState', async () => {
     budgets,
     connected: repos.map(({ repo, project, autoPr, formats }) => ({ repo, project, autoPr: !!autoPr, formats })),
     webhookUrl,
+    graph,
     steps: DEMO_STEPS.map(({ id, title, narration }) => ({ id, title, narration })),
   };
 });
@@ -115,9 +118,13 @@ resolver.define('previewFile', async ({ payload }) => {
 
 resolver.define('syncRepos', async () => {
   const enabled = (await repoConfigs()).filter((r) => r.autoPr);
-  if (!enabled.length) return { ok: false, message: 'Turn on "Open lesson PRs" for at least one repo first.' };
+  const { connected } = await graphStatus();
+  if (!enabled.length && !connected) {
+    return { ok: false, message: 'Turn on "Open lesson PRs" for a repo, or connect Lorehive to Teamwork Graph, first.' };
+  }
   await queues.propagate.push({ body: { reason: 'manual', lessonId: '' } });
-  return { ok: true, message: `Syncing ${enabled.length} repo(s). Lesson PRs open in about a minute.` };
+  const parts = [enabled.length ? `${enabled.length} repo(s)` : '', connected ? 'Teamwork Graph' : ''].filter(Boolean);
+  return { ok: true, message: `Syncing ${parts.join(' and ')}. This takes about a minute.` };
 });
 
 resolver.define('updateRepo', async ({ payload }) => {

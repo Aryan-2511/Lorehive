@@ -245,6 +245,11 @@ describe('delivery', () => {
     expect(agents.content.startsWith(human)).toBe(true);
     expect(agents.compiled.bytes).toBeLessThanOrEqual(agents.compiled.budget);
     expect(agents.compiled.included).toHaveLength(2);
+    // Only evidence from checkout-web itself is linked; payments-api and billing-svc PRs are not.
+    expect(agents.content).toContain('https://github.com/acme/checkout-web/pull/305');
+    expect(agents.content).not.toContain('acme/payments-api');
+    expect(agents.content).not.toContain('acme/billing-svc');
+    expect(agents.content).not.toContain('bitbucket.org/acme/ledger');
 
     const issued = await store.issuedShas(repo);
     expect(guardFile('AGENTS.md', human, agents.content, issued).ok).toBe(true);

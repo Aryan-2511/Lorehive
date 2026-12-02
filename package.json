@@ -19,7 +19,8 @@
     "@forge/events": "^3.0.9",
     "@forge/llm": "^1.0.9",
     "@forge/resolver": "^2.0.2",
-    "@forge/sql": "^4.0.9"
+    "@forge/sql": "^4.0.9",
+    "@forge/teamwork-graph": "^5.4.1"
   },
   "devDependencies": {
     "@forge/bridge": "^7.2.1",

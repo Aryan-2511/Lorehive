@@ -10,3 +10,4 @@ export {
   reportOutcomeAction,
 } from './forge/actions';
 export { handler as consoleResolver } from './forge/console';
+export { onGraphConnectionChange } from './forge/graph';

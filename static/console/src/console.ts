@@ -112,7 +112,12 @@ function renderDelivery(s: State) {
       <label>Jira project <input type="text" size="8" id="proj-${i}" value="${esc(r.project ?? '')}"></label>
       <button class="secondary" data-repo-save="${i}">Save</button></div></li>`).join('') || '<li class="muted">No repos yet. A repo appears here when its first webhook arrives. It gets no PRs until you turn them on.</li>'}
     </ul><p class="muted">Lessons from a repo with no Jira project are visible to everyone on this site. Seeded demo lessons are never written into real repos.</p>
-    ${s.connected.length ? '<button class="secondary" id="sync">Sync instruction files now</button> <span id="sync-out" class="muted"></span>' : ''}</div>
+    <button class="secondary" id="sync">Sync now</button> <span id="sync-out" class="muted"></span></div>
+  <div class="card"><h2>Teamwork Graph</h2>
+    ${s.graph.connected
+      ? `<p>Connected. ${s.graph.ingested} lesson(s) are in Teamwork Graph, so Rovo Search and Chat can answer from them.</p>`
+      : '<p class="muted">Not connected. An admin connects it in Atlassian Administration: Apps, your site, Connected apps, Lorehive, Connections.</p>'}
+    <p class="muted">Only lessons that everyone on this site may see are sent: none whose source repo belongs to a Jira project. Seeded demo lessons are labelled "seeded demo".</p></div>
   <div class="card"><h2>MCP</h2><p>Outside agents (Claude Code, Cursor) call <code>lessons_for</code> and <code>report_outcome</code> through the Lorehive Rovo MCP server. Rovo Studio agents add the same tools.</p></div>`;
 }
 

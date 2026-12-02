@@ -1,5 +1,6 @@
 import type { AsyncEvent } from '@forge/events';
 import { handleGithubJob } from './github-handlers';
+import { syncGraph } from './graph';
 import { engine, RepoConfig, repoConfigs, store } from './runtime';
 import { GitHub } from './github-client';
 import { TARGETS, TargetFormat } from '../core/compile';
@@ -24,6 +25,11 @@ export async function propagateConsumer(event: AsyncEvent) {
     } catch (err) {
       console.error(`Lesson PR for ${cfg.repo} failed`, err);
     }
+  }
+  try {
+    await syncGraph();
+  } catch (err) {
+    console.error('Teamwork Graph sync failed', err);
   }
 }
 
