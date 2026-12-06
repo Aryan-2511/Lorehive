@@ -29,7 +29,9 @@ The Use Rovo step only sees what its prompt passes in. Put `{{issue.comments.las
   - [ ] Set **Sharing with anyone**, not "within organization".
   - [ ] Answer **Yes** to "Does your app store personal data?": Lorehive stores Atlassian account IDs and display names, GitHub logins, and up to 2,000 characters of ticket text.
   - [ ] Add a support contact (GitHub issues URL or an email address).
-  - [ ] Write and link real **privacy policy** and **terms** pages.
+  - [ ] Link the **privacy policy** and **terms** once they're pushed. Read them first; they aren't legal advice.
+    - Privacy policy: `https://github.com/Aryan-2511/Lorehive/blob/main/docs/PRIVACY.md`
+    - Terms: `https://github.com/Aryan-2511/Lorehive/blob/main/docs/TERMS.md`
   - [ ] Generate the installation link.
 - [ ] **Personal data reporting:** check Atlassian's personal data reporting and erasure rules for apps that store account IDs. This isn't implemented, and the hash-chained ledger makes erasure harder; decide and document how you handle it.
 - [ ] **Outside tester:** someone who has never seen the app installs it from the link and follows the README's "Try it (judges)" with no help.
