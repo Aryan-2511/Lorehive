@@ -12,6 +12,7 @@ import { DEMO_PROJECTS, DEMO_REPOS, DEMO_STEPS, FLEET, seededActivity } from '..
 import { resetDemo, runDemoStep, runFullDemo } from '../demo/runner';
 import { engine, queues, repoConfigs, store } from './runtime';
 import { graphStatus } from './graph';
+import { confluencePageStatus } from './confluence-publish';
 
 const resolver = new Resolver();
 
@@ -28,13 +29,14 @@ async function githubWebhookUrl(): Promise<string | undefined> {
 
 resolver.define('getState', async () => {
   const webhookUrl = await githubWebhookUrl();
-  const [lessons, evidence, ledger, demo, repos, graph] = await Promise.all([
+  const [lessons, evidence, ledger, demo, repos, graph, confluence] = await Promise.all([
     store.listLessons(),
     store.listEvidence(100),
     store.listLedger(100),
     store.getMeta('demo'),
     repoConfigs(),
     graphStatus(),
+    confluencePageStatus(),
   ]);
 
   const enriched = await Promise.all(
@@ -72,6 +74,7 @@ resolver.define('getState', async () => {
     connected: repos.map(({ repo, project, autoPr, formats }) => ({ repo, project, autoPr: !!autoPr, formats })),
     webhookUrl,
     graph,
+    confluence,
     steps: DEMO_STEPS.map(({ id, title, narration }) => ({ id, title, narration })),
   };
 });
@@ -128,11 +131,8 @@ resolver.define('previewFile', async ({ payload }) => {
 resolver.define('syncRepos', async () => {
   const enabled = (await repoConfigs()).filter((r) => r.autoPr);
   const { connected } = await graphStatus();
-  if (!enabled.length && !connected) {
-    return { ok: false, message: 'Turn on "Open lesson PRs" for a repo, or connect Lorehive to Teamwork Graph, first.' };
-  }
   await queues.propagate.push({ body: { reason: 'manual', lessonId: '' } });
-  const parts = [enabled.length ? `${enabled.length} repo(s)` : '', connected ? 'Teamwork Graph' : ''].filter(Boolean);
+  const parts = [enabled.length ? `${enabled.length} repo(s)` : '', connected ? 'Teamwork Graph' : '', 'the Confluence page'].filter(Boolean);
   return { ok: true, message: `Syncing ${parts.join(' and ')}. This takes about a minute.` };
 });
 

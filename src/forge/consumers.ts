@@ -1,6 +1,7 @@
 import type { AsyncEvent } from '@forge/events';
 import { handleGithubJob } from './github-handlers';
 import { syncGraph } from './graph';
+import { publishConfluencePage } from './confluence-publish';
 import { engine, RepoConfig, repoConfigs, store } from './runtime';
 import { GitHub } from './github-client';
 import { TARGETS, TargetFormat } from '../core/compile';
@@ -30,6 +31,11 @@ export async function propagateConsumer(event: AsyncEvent) {
     await syncGraph();
   } catch (err) {
     console.error('Teamwork Graph sync failed', err);
+  }
+  try {
+    await publishConfluencePage();
+  } catch (err) {
+    console.error('Confluence page publish failed', err);
   }
 }
 

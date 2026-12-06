@@ -294,6 +294,8 @@ permissions:
     - read:jira-user
     - write:jira-work
     - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
     - write:object:jira
     - read:object:jira
     - delete:object:jira

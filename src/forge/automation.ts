@@ -48,7 +48,9 @@ export async function consultLorehiveAction(event: { issueKey?: string; payload?
   const posted = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ body: lessonComment(result) }),
+    // Always an internal note: in a service space a public comment would show
+    // engineering lessons to customers. Ignored in spaces without customers.
+    body: JSON.stringify({ body: lessonComment(result), properties: [{ key: 'sd.public.comment', value: { internal: true } }] }),
   });
   if (!posted.ok) return { errors: [{ message: `Lorehive could not comment on ${issueKey} (${posted.status}).` }] };
 

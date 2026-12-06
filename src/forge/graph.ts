@@ -32,7 +32,7 @@ export async function onGraphConnectionChange(event: ConnectionChange | { body: 
   return { success: true };
 }
 
-async function consoleUrl(): Promise<string> {
+export async function consoleUrl(): Promise<string> {
   const ctx = getAppContext();
   const res = await api.asApp().requestJira(route`/rest/api/3/serverInfo`);
   const base = res.ok ? ((await res.json()) as { baseUrl: string }).baseUrl : '';

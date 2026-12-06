@@ -6,19 +6,19 @@ Everything below needs a person: a browser session, an admin setting, an account
 
 - [ ] **Upgrade the Jira install** for the new scopes (`write:jira-work` for Automation comments, `read:page:confluence` for Confluence). Run `npx forge install --upgrade`, pick Jira and `one-atlas-fvvb.atlassian.net`, and accept the scopes.
 - [ ] **Install Lorehive into Confluence** on the same site. Run `npx forge install`, pick Confluence, then the same site.
-- [ ] **Confluence library:** open Confluence → Apps → **Lorehive lessons**. Promoted lessons are listed with evidence, and seeded ones carry the seeded badge.
+- [x] **Confluence library:** open Confluence → Apps → **Lorehive lessons**. Promoted lessons are listed with evidence, and seeded ones carry the seeded badge. Forge gives the Jira and Confluence installs separate databases, so this only fills after **Sync now** in the Jira console publishes the page.
 - [ ] **Confluence page byline:** on a page about HTTP clients, click **Agent lessons** in the byline. The `@org/http2` lesson shows; an unrelated page says none relate.
 - [ ] **Automation step:**
   1. Create a Jira rule: when a work item is created → **Consult Lorehive**, with Work item set to `{{issue.key}}` → **Use Rovo agent**. The action can take up to 20 minutes to appear in the rule builder after a deploy.
   2. Create a work item "Add an HTTP client for FX rates". Lorehive comments the lesson, and the agent's reply follows.
   3. Re-run the rule on the same item. There should be no second, identical comment.
-- [ ] **Teamwork Graph:**
-  1. In Atlassian Administration → Apps → Sites → one-atlas-fvvb → Connected apps → Lorehive → **Connections → Connect**.
-  2. On the console's **Delivery** tab, the Teamwork Graph card should say "Connected" with a count.
-  3. Ask *plain* Rovo chat (not the Librarian) "Why should we use @org/http2?" and check that it cites the Lorehive lesson.
+- [x] **Teamwork Graph connected:** on Dec 6 the logs showed "2 of 2 accepted".
+- [x] **Teamwork Graph answer:** plain Rovo chat answers "Why should we use @org/http2?" from the lesson. Its **Sources** panel, headed "Teamwork Graph", lists the Confluence page and the connector's lesson document (a link to the console, ending `#<lesson id>`). For the video, open **Sources** and show both.
 - [ ] **Guided demo on a clean site:** time it from install to the first promoted lesson. The target is under 3 minutes. Your current site already has demo data, so it can't show a judge's first run.
 
-Already confirmed: the console, the Live badge, the Librarian quoting the quorum, the MCP `lessons_for` call from Claude Code, the Jira issue panel, the GitHub webhook, the lesson PR and its check (pass and fail), and real evidence from an agent PR.
+Already confirmed: the console, the Live badge, the Librarian quoting the quorum, the MCP `lessons_for` call from Claude Code, the Jira issue panel, the GitHub webhook, the lesson PR and its check (pass and fail), real evidence from an agent PR, the Confluence page "Lorehive: lessons our agents follow" (published by the Jira install) with the **Lorehive lessons** library reading from it, and the Automation rule (Consult Lorehive → Re-fetch work item data → Use Rovo → Comment on work item), with Lorehive's comment posted as an internal note.
+
+The Use Rovo step only sees what its prompt passes in. Put `{{issue.comments.last.body}}` in the prompt, after a **Re-fetch work item data** step.
 
 ## 2. Production and the judges' link (before Dec 20)
 
