@@ -7,7 +7,7 @@ Everything below needs a person: a browser session, an admin setting, an account
 - [ ] **Upgrade the Jira install** for the new scopes (`write:jira-work` for Automation comments, `read:page:confluence` for Confluence). Run `npx forge install --upgrade`, pick Jira and `one-atlas-fvvb.atlassian.net`, and accept the scopes.
 - [ ] **Install Lorehive into Confluence** on the same site. Run `npx forge install`, pick Confluence, then the same site.
 - [x] **Confluence library:** open Confluence → Apps → **Lorehive lessons**. Promoted lessons are listed with evidence, and seeded ones carry the seeded badge. Forge gives the Jira and Confluence installs separate databases, so this only fills after **Sync now** in the Jira console publishes the page.
-- [ ] **Confluence page byline:** on a page about HTTP clients, click **Agent lessons** in the byline. The `@org/http2` lesson shows; an unrelated page says none relate.
+- [x] **Confluence page byline:** on the page "Adding an HTTP client for the FX rates service", **Agent lessons** in the byline shows the `@org/http2` lesson. It appeared after a reload. The same view is also in the page's **⋯** menu, as a backup for layouts that hide byline apps.
 - [ ] **Automation step:**
   1. Create a Jira rule: when a work item is created → **Consult Lorehive**, with Work item set to `{{issue.key}}` → **Use Rovo agent**. The action can take up to 20 minutes to appear in the rule builder after a deploy.
   2. Create a work item "Add an HTTP client for FX rates". Lorehive comments the lesson, and the agent's reply follows.

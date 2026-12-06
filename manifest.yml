@@ -36,6 +36,14 @@ modules:
       resource: confluence
       resolver:
         function: confluence-resolver-fn
+  # The same view in the page's "..." menu: some page layouts don't show byline apps.
+  confluence:contentAction:
+    - key: lorehive-content-action
+      title: Agent lessons
+      resource: confluence
+      viewportSize: medium
+      resolver:
+        function: confluence-resolver-fn
   # ---------- Jira Automation: Consult Lorehive before Use Rovo agent ----------
   automation:actionProvider:
     - key: lorehive-automation
