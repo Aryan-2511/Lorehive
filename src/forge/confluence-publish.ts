@@ -20,22 +20,32 @@ async function confluence(method: string, path: ReturnType<typeof route>, body?:
   return res.status === 204 ? {} : ((await res.json()) as Json);
 }
 
-/** The configured space, else the first global space the app can see. */
+/**
+ * The configured space, else the first non-personal space the app can see.
+ * Newer sites create collaboration and knowledge-base spaces, not only "global" ones.
+ */
 async function targetSpace(): Promise<{ id: string; key: string } | undefined> {
   const key = await store.getMeta('confluence:spaceKey');
   const res = key
     ? await confluence('GET', route`/wiki/api/v2/spaces?keys=${key}&limit=1`)
-    : await confluence('GET', route`/wiki/api/v2/spaces?type=global&status=current&limit=1`);
-  const s = res.results?.[0];
+    : await confluence('GET', route`/wiki/api/v2/spaces?status=current&limit=25`);
+  const spaces = (res.results ?? []) as Json[];
+  console.log(`Confluence page: app can see ${spaces.length} space(s): ${spaces.map((s) => `${s.key}/${s.type}`).join(', ') || 'none'}`);
+  const s = spaces.find((x) => x.type !== 'personal');
   return s && { id: String(s.id), key: String(s.key) };
 }
 
 export async function publishConfluencePage() {
   const space = await targetSpace();
   if (!space) {
+    await store.setMeta(
+      'confluence:page:problem',
+      'Lorehive can see no Confluence space to publish in. Create a space, or check that apps may access it in the space permissions, then click Sync now.',
+    );
     console.log('Confluence page: no space to publish in');
     return;
   }
+  await store.setMeta('confluence:page:problem', '');
   const [lessons, repos, url] = await Promise.all([store.listLessons(), repoConfigs(), consoleUrl()]);
   const visible = lessons.filter((l) => graphEligible(l, repos));
   const body = { representation: 'storage', value: pageBody(visible, url, new Date()) };
@@ -73,6 +83,7 @@ export async function publishConfluencePage() {
 }
 
 export async function confluencePageStatus() {
-  const raw = await store.getMeta('confluence:page');
-  return raw ? (JSON.parse(raw) as { space: string; url: string; lessons: number; at: string }) : undefined;
+  const [raw, problem] = await Promise.all([store.getMeta('confluence:page'), store.getMeta('confluence:page:problem')]);
+  const page = raw ? (JSON.parse(raw) as { space: string; url: string; lessons: number; at: string }) : undefined;
+  return page || problem ? { ...page, problem: problem || undefined } : undefined;
 }

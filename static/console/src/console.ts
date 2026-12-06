@@ -114,7 +114,8 @@ function renderDelivery(s: State) {
     </ul><p class="muted">Lessons from a repo with no Jira project are visible to everyone on this site. Seeded demo lessons are never written into real repos.</p>
     <button class="secondary" id="sync">Sync now</button> <span id="sync-out" class="muted"></span></div>
   <div class="card"><h2>Confluence page</h2>
-    ${s.confluence
+    ${s.confluence?.problem ? `<p class="rejected">${esc(s.confluence.problem)}</p>` : ''}
+    ${s.confluence?.space
       ? `<p>Published ${s.confluence.lessons} lesson(s) in space ${esc(s.confluence.space)}${s.confluence.url ? `: ${link(s.confluence.url, 'Lorehive: lessons our agents follow')}` : ''}.</p>`
       : '<p class="muted">Not published yet. Install Lorehive in Confluence on this site, then click Sync now. Lorehive publishes the page in the first space it can see.</p>'}
     <p class="muted">Like Teamwork Graph, the page only carries lessons that everyone on this site may see.</p></div>

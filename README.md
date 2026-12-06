@@ -64,7 +64,7 @@ Every decision is written to an append-only, hash-chained ledger ([`src/core/led
 
 ## Try it (judges)
 
-**Demo mode, no setup, about 3 minutes.**
+**Demo mode, no setup, about 3 minutes.** The console, guided demo, Jira panel and Confluence pages work on any site. The Librarian, Rovo chat answers via Teamwork Graph, the MCP tools and the Use Rovo automation step need **Rovo enabled** on the site.
 1. Install Lorehive from the installation link, choosing your Jira site.
 2. Open **Jira → Settings (⚙) → Apps → Lorehive**.
 3. Click **Start the guided demo**. The tour plays the story in 8 steps, and after each one it opens the tab that shows the result:
@@ -80,6 +80,18 @@ Every decision is written to an append-only, hash-chained ledger ([`src/core/led
      ```bash
      claude mcp add --transport http lorehive https://mcp.atlassian.com/forge/78bf3d99-0084-4674-8a3c-2e3b85588532
      ```
+     For agents, the open-source skill [`skills/lorehive/SKILL.md`](skills/lorehive/SKILL.md) says when to call `lessons_for` and `report_outcome`, and how to apply and cite lessons.
+
+**Optional: Jira Automation, about 5 minutes.** Automation rules belong to a site, so you build this one yourself. The **Consult Lorehive** action can take up to 20 minutes to appear after installing.
+1. **Jira → ⚙ Settings → System → Automation rules → Create rule**, with the trigger **Work item created**.
+2. Add the steps in this order:
+   1. **Consult Lorehive**, with Work item set to `{{issue.key}}`.
+   2. **Re-fetch work item data.**
+   3. **Use Rovo**, with a prompt that includes `{{issue.summary}}`, `{{issue.description}}` and `{{issue.comments.last.body}}`, and asks for a short plan that follows the Lorehive lessons and cites their IDs.
+   4. **Comment on work item**, with the body `{{rovoResponse}}`.
+3. Create a work item "Add an HTTP client for FX rates". Lorehive adds its lessons as an internal note, and Rovo's plan follows them.
+
+**Optional: Confluence.** Install Lorehive into Confluence from the same link, and make sure Confluence has at least one space. Click **Sync now** on the console's **Delivery** tab; Lorehive publishes "Lorehive: lessons our agents follow" in the first space it can see. Then open **Apps → Lorehive lessons**, or **Agent lessons** in a page's byline.
 
 All demo data is **seeded** and labelled "seeded" wherever it appears. Seeded lessons are never written into real repos, never enforced on real PRs, and seeded evidence never counts toward a real lesson.
 
