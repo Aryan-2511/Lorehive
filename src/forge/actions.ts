@@ -7,12 +7,34 @@
  * from inputs (an agent may hallucinate inputs).
  */
 import { evidenceVisibleTo, lessonsFor, visibleTo } from '../core/retrieve';
-import { COUNTED_LABEL, REJECT_LABELS, evaluateTopic, explainDecision } from '../core/promote';
+import { fromPublished, PublishedLesson } from '../adapters/confluence';
+import { explainTopic } from '../core/explain';
 import { llmReranker } from './llm';
+import { published } from './published';
 import { engine, requesterFor, store } from './runtime';
 import { Lesson } from '../core/types';
 
 interface ActionContext { accountId?: string }
+
+/**
+ * Rovo may run an action in the Confluence installation, whose storage has no
+ * lessons. Then use the ones the Jira installation publishes, which only
+ * include lessons everyone on the site may see.
+ */
+async function loadLessons(): Promise<{ lessons: Lesson[]; published?: Map<string, PublishedLesson> }> {
+  const local = await store.listLessons();
+  if (local.length) return { lessons: local };
+  try {
+    const pub = await published();
+    if (pub?.lessons.length) {
+      console.log(`Using ${pub.lessons.length} published lesson(s): this installation has none of its own`);
+      return { lessons: pub.lessons.map(fromPublished), published: new Map(pub.lessons.map((l) => [l.id, l])) };
+    }
+  } catch (err) {
+    console.warn('Could not read the published lessons', err);
+  }
+  return { lessons: [] };
+}
 
 const parseLanguages = (s?: string) => (s ? s.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean) : undefined);
 
@@ -22,7 +44,7 @@ export async function lessonsForAction(
 ) {
   const requester = await requesterFor();
   const result = await lessonsFor(
-    await store.listLessons(),
+    (await loadLessons()).lessons,
     { repo: payload.repo, project: payload.project, languages: parseLanguages(payload.languages) },
     payload.task ?? '',
     requester,
@@ -84,7 +106,7 @@ function describe(l: Lesson) {
 export async function listLessonsAction(payload: { query?: string; status?: string }) {
   const q = (payload.query ?? '').toLowerCase();
   const requester = await requesterFor();
-  const lessons = (await store.listLessons())
+  const lessons = (await loadLessons()).lessons
     .filter((l) => visibleTo(l, requester))
     .filter((l) => !payload.status || l.status === payload.status)
     .filter((l) => !q || `${l.title} ${l.rule} ${l.topic}`.toLowerCase().includes(q));
@@ -94,30 +116,21 @@ export async function listLessonsAction(payload: { query?: string; status?: stri
 /** "Why did our agents start doing X?" - the full evidence chain for a lesson. */
 export async function explainLessonAction(payload: { lessonId?: string; query?: string }) {
   const requester = await requesterFor();
-  const all = (await store.listLessons()).filter((l) => visibleTo(l, requester));
+  const loaded = await loadLessons();
+  const all = loaded.lessons.filter((l) => visibleTo(l, requester));
   const q = (payload.query ?? '').toLowerCase();
   const lesson =
     all.find((l) => l.id === payload.lessonId) ??
     all.find((l) => q && `${l.title} ${l.rule} ${l.topic}`.toLowerCase().includes(q));
   if (!lesson) return 'No matching lesson found that you have access to.';
+  const fromPage = loaded.published?.get(lesson.id);
+  if (fromPage) return { lesson: describe(lesson), ...fromPage.explanation, hiddenEvidence: 0 };
+
   const allEvidence = await store.evidenceByTopic(lesson.topic, !!lesson.seeded);
   const evidence = allEvidence.filter((e) => evidenceVisibleTo(e, requester));
-  const decision = evaluateTopic(lesson.topic, evidence);
   return {
     lesson: describe(lesson),
-    evidenceChain: evidence.map((e) => {
-      const v = decision.verdicts.find((x) => x.evidenceId === e.id);
-      return {
-        when: e.occurredAt,
-        what: e.summary,
-        where: e.scope.repo ?? e.scope.project,
-        link: e.url,
-        counted: !!v?.counted,
-        reason: v && !v.counted ? REJECT_LABELS[v.reason] : COUNTED_LABEL,
-        seeded: !!e.seeded,
-      };
-    }),
-    promotion: explainDecision(decision),
+    ...explainTopic(lesson.topic, evidence),
     hiddenEvidence: allEvidence.length - evidence.length,
   };
 }
@@ -128,6 +141,9 @@ export async function explainLessonAction(payload: { lessonId?: string; query?: 
  */
 export async function proposeVetoAction(payload: { lessonId: string; reason: string }, context: ActionContext) {
   const lesson = await store.getLesson(payload.lessonId);
+  if (!lesson && (await loadLessons()).published?.has(payload.lessonId)) {
+    return 'To propose a veto, open the Lorehive console in Jira: this chat can read lessons but not change them.';
+  }
   if (!lesson || !visibleTo(lesson, await requesterFor())) return `No lesson ${payload.lessonId} that you have access to.`;
   await store.setMeta(
     `veto-proposal:${lesson.id}`,

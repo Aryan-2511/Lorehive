@@ -3,6 +3,7 @@
  * in Confluence on the same site, with the lesson data as a content property.
  */
 import api, { route } from '@forge/api';
+import { explainTopic, Explanation } from '../core/explain';
 import { graphEligible } from '../adapters/teamwork-graph';
 import { LESSONS_PROPERTY, lessonsProperty, PAGE_TITLE, pageBody } from '../adapters/confluence';
 import { consoleUrl } from './graph';
@@ -64,7 +65,16 @@ export async function publishConfluencePage() {
     page = await confluence('POST', route`/wiki/api/v2/pages`, { spaceId: space.id, status: 'current', title: PAGE_TITLE, body });
   }
 
-  const value = lessonsProperty(visible);
+  // Evidence from repos or projects not everyone may see stays out, like the lessons themselves.
+  const owned = new Set(repos.filter((r) => r.project).map((r) => r.repo));
+  const explanations = new Map<string, Explanation>();
+  for (const l of visible) {
+    const evidence = (await store.evidenceByTopic(l.topic, !!l.seeded)).filter(
+      (e) => l.seeded || (!!e.scope.repo && !owned.has(e.scope.repo)),
+    );
+    explanations.set(l.id, explainTopic(l.topic, evidence));
+  }
+  const value = lessonsProperty(visible, (l) => explanations.get(l.id));
   const props = await confluence('GET', route`/wiki/api/v2/pages/${page.id}/properties?key=${LESSONS_PROPERTY}`);
   const existing = props.results?.[0] as Json | undefined;
   if (existing) {

@@ -42,7 +42,7 @@ Lorehive does not store passwords, email addresses or payment information. Its d
   - a Confluence page, "Lorehive: lessons our agents follow";
   - lesson pull requests and check results in connected GitHub repositories.
 
-  The Confluence page and Teamwork Graph only carry lessons whose sources everyone on the site may see. An automation comment only carries lessons from the work item's own project, or from repositories that belong to no project.
+  The Confluence page and Teamwork Graph only carry lessons whose sources everyone on the site may see. The page's data includes who made each correction, so the Librarian can explain a lesson. An automation comment only carries lessons from the work item's own project, or from repositories that belong to no project.
 - **Atlassian Teamwork Graph:** if an administrator connects it, promoted lessons visible to everyone on the site are sent to Teamwork Graph, so Rovo Search and Rovo Chat can find them.
 - **Atlassian-hosted AI models (Forge LLMs):** to write a lesson, Lorehive sends the structured details of a correction: code lines, topic, counts. It never sends ticket text. To rank lessons for a task, it sends the task description and lesson titles. These models run on Atlassian's infrastructure.
 - **GitHub:** only if connected. Lorehive reads pull requests, commits and public user profiles, and it creates branches, files, pull requests and check runs in repositories where the GitHub App is installed.

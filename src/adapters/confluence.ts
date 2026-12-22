@@ -7,6 +7,7 @@
  * Anyone in the space can read the page, so it only carries lessons that
  * everyone on the site may see (the same rule as Teamwork Graph).
  */
+import { Explanation } from '../core/explain';
 import { Lesson } from '../core/types';
 
 export const PAGE_TITLE = 'Lorehive: lessons our agents follow';
@@ -25,12 +26,14 @@ export interface PublishedLesson {
   citations: string[];
   supersedes?: string;
   seeded: boolean;
+  /** Lets the Librarian explain a lesson from an installation without the evidence. */
+  explanation?: Explanation;
 }
 
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-export function toPublished(l: Lesson): PublishedLesson {
+export function toPublished(l: Lesson, explanation?: Explanation): PublishedLesson {
   return {
     id: l.id,
     topic: l.topic,
@@ -42,12 +45,13 @@ export function toPublished(l: Lesson): PublishedLesson {
     citations: l.citations.slice(0, 3),
     supersedes: l.supersedes,
     seeded: !!l.seeded,
+    ...(explanation ? { explanation } : {}),
   };
 }
 
 /** The property value, trimmed so it always fits. */
-export function lessonsProperty(lessons: Lesson[]): { lessons: PublishedLesson[]; total: number } {
-  const all = lessons.map(toPublished);
+export function lessonsProperty(lessons: Lesson[], explain: (l: Lesson) => Explanation | undefined = () => undefined): { lessons: PublishedLesson[]; total: number } {
+  const all = lessons.map((l) => toPublished(l, explain(l)));
   const out: PublishedLesson[] = [];
   for (const l of all) {
     if (Buffer.byteLength(JSON.stringify([...out, l])) > MAX_PROPERTY_BYTES) break;
