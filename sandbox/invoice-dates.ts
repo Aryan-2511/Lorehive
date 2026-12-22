@@ -1,6 +1,6 @@
-import moment from 'moment';
+import { format } from 'date-fns';
 
 /** Invoice date for the PDF export, as an agent might write it. */
 export function invoiceDate(d: Date): string {
-  return moment(d).format('YYYY-MM-DD');
+  return format(d, 'yyyy-MM-dd');
 }
