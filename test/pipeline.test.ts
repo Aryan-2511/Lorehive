@@ -169,6 +169,45 @@ describe('real-world safety', () => {
   });
 });
 
+describe('demo data and access boundaries', () => {
+  it('seeded efficacy numbers never retire a real lesson', async () => {
+    const { store, engine } = setup();
+    const { demoActivity } = await import('../src/demo/seed');
+    // the seeded history marks this topic harmful
+    for (const s of DEMO_STEPS.find((x) => x.id === 'history')!.signals) await engine.ingest(s, false);
+    const r = await engine.measureAll(async (l) => demoActivity(l));
+    expect(r[0]!.result.verdict).toBe('insufficient_data');
+    expect((await store.getLesson(lessonIdFor('require:retries', false)))?.status).toBe('promoted');
+  });
+
+  it('evidence from a repo or project the user cannot access is hidden', async () => {
+    const { evidenceVisibleTo } = await import('../src/core/retrieve');
+    const r = { accessibleRepos: new Set(['github:acme/a']), accessibleProjects: new Set(['PAY']) };
+    expect(evidenceVisibleTo({ scope: { repo: 'github:acme/a' } }, r)).toBe(true);
+    expect(evidenceVisibleTo({ scope: { repo: 'github:acme/secret' } }, r)).toBe(false);
+    expect(evidenceVisibleTo({ scope: { project: 'HR' } }, r)).toBe(false);
+  });
+
+  it('a real moment -> date-fns correction becomes an enforceable lesson (the live demo scene)', async () => {
+    const { engine } = setup();
+    const { fixupSignal } = await import('../src/adapters/github');
+    const { checkAddedLines } = await import('../src/core/guard');
+    const fix = (login: string, repo: string) => fixupSignal({
+      repoFullName: repo,
+      pr: { number: 1, html_url: `https://github.com/${repo}/pull/1`, user: { login: 'demo[bot]', type: 'Bot' } },
+      commit: { sha: 'a', html_url: `https://github.com/${repo}/commit/a`, message: 'fix: use date-fns', author: { login }, date: '2026-12-22T10:00:00Z',
+        files: [{ filename: 'sandbox/invoice-dates.ts', patch: "-import moment from 'moment';\n+import { format } from 'date-fns';" }] },
+      reviews: [], pusher: { login, created_at: '2020-01-01T00:00:00Z' },
+    })!;
+    expect((await engine.ingest(fix('one', 'x/a'))).lesson?.status).toBe('candidate');
+    const { lesson } = await engine.ingest(fix('two', 'x/b'));
+    expect(lesson).toMatchObject({ status: 'promoted', title: 'Use date-fns instead of moment', seeded: false });
+    const r = await lessonsFor([lesson!], { repo: 'github:x/c' }, 'format invoice dates for the PDF export', {});
+    expect(r.lessons).toHaveLength(1);
+    expect(checkAddedLines([{ path: 'sandbox/due.ts', added: ["import moment from 'moment';"] }], [{ lessonId: lesson!.id, ...lesson!.check! }])).toHaveLength(1);
+  });
+});
+
 describe('permission filter', () => {
   const repos = [{ repo: 'github:acme/owned', project: 'PAY' }, { repo: 'github:acme/other', project: 'HR' }, { repo: 'github:acme/open' }];
 

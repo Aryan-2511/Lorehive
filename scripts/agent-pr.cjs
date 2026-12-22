@@ -2,18 +2,18 @@
 // in for an AI coding agent, so Lorehive has an agent PR to learn from.
 //
 // Usage:
-//   node scripts/agent-pr.cjs <appId> <path-to-private-key.pem> <owner/repo> [branch] [title]
+//   node scripts/agent-pr.cjs <appId> <path-to-private-key.pem> <owner/repo> [branch] [title] [file]
 //
-// The PR adds sandbox/fx-rates.ts, which imports `axios`. Push a fix to the
-// branch as a person (swap it for `@org/http`) and Lorehive records the fix as
-// evidence. The private key only signs a short-lived token in memory; it is
+// The PR adds sandbox/invoice-dates.ts, which imports `moment`. Push a fix to the
+// branch as a person (swap it for `date-fns`) and Lorehive records the fix as
+// evidence. The seeded demo never mentions either library, so this is all real. The private key only signs a short-lived token in memory; it is
 // never printed or written anywhere.
 const { createSign } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 
-const [appId, keyPath, repo, branch = 'agent/fx-rates-client', title = 'Add FX rates client'] = process.argv.slice(2);
+const [appId, keyPath, repo, branch = 'agent/invoice-dates', title = 'Add invoice date formatting', file = 'sandbox/invoice-dates.ts'] = process.argv.slice(2);
 if (!appId || !keyPath || !repo) {
-  console.error('usage: node scripts/agent-pr.cjs <appId> <keyPath> <owner/repo> [branch] [title]');
+  console.error('usage: node scripts/agent-pr.cjs <appId> <keyPath> <owner/repo> [branch] [title] [file]');
   process.exit(1);
 }
 const API = 'https://api.github.com';
@@ -39,12 +39,11 @@ async function call(method, path, auth, data) {
   return text ? JSON.parse(text) : undefined;
 }
 
-const AGENT_CODE = `import axios from 'axios';
+const AGENT_CODE = `import moment from 'moment';
 
-/** FX rates client, as an agent might write it. */
-export async function getRate(base: string, quote: string): Promise<number> {
-  const res = await axios.get(\`https://fx.example.com/rates/\${base}/\${quote}\`);
-  return res.data.rate;
+/** Invoice date for the PDF export, as an agent might write it. */
+export function invoiceDate(d: Date): string {
+  return moment(d).format('YYYY-MM-DD');
 }
 `;
 
@@ -58,7 +57,7 @@ export async function getRate(base: string, quote: string): Promise<number> {
   const meta = await call('GET', `/repos/${repo}`, token);
   const base = await call('GET', `/repos/${repo}/git/ref/heads/${meta.default_branch}`, token);
   await call('POST', `/repos/${repo}/git/refs`, token, { ref: `refs/heads/${branch}`, sha: base.object.sha });
-  await call('PUT', `/repos/${repo}/contents/sandbox/fx-rates.ts`, token, {
+  await call('PUT', `/repos/${repo}/contents/${file}`, token, {
     message: title,
     content: Buffer.from(AGENT_CODE).toString('base64'),
     branch,

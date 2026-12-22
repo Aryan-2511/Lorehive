@@ -8,9 +8,9 @@ Lorehive is a hackathon project, not a commercial service. If you have questions
 
 ## Where your data lives
 
-Lorehive runs entirely on Atlassian's Forge platform. Its data is stored in Forge's hosted storage (Forge SQL) for your installation, inside Atlassian's infrastructure. Lorehive has no servers of its own, and the developer cannot query or export your installation's data.
+Lorehive runs entirely on Atlassian's Forge platform. Its data is stored in Forge's hosted storage (Forge SQL) for your installation, inside Atlassian's infrastructure. Lorehive has no servers of its own. The developer has no direct access to your installation's database, apart from the operational logs described below.
 
-The only service outside Atlassian that Lorehive talks to is GitHub (`api.github.com`), and only if an administrator on your site connects a GitHub App to it.
+The only service outside Atlassian that Lorehive itself contacts is GitHub (`api.github.com`), and only when a GitHub App is connected.
 
 ## What Lorehive stores
 
@@ -46,15 +46,16 @@ Lorehive does not store passwords, email addresses or payment information. Its d
 - **Atlassian Teamwork Graph:** if an administrator connects it, promoted lessons visible to everyone on the site are sent to Teamwork Graph, so Rovo Search and Rovo Chat can find them.
 - **Atlassian-hosted AI models (Forge LLMs):** to write a lesson, Lorehive sends the structured details of a correction: code lines, topic, counts. It never sends ticket text. To rank lessons for a task, it sends the task description and lesson titles. These models run on Atlassian's infrastructure.
 - **GitHub:** only if connected. Lorehive reads pull requests, commits and public user profiles, and it creates branches, files, pull requests and check runs in repositories where the GitHub App is installed.
+- **AI clients you connect:** if an administrator enables Lorehive's MCP tools and someone connects an outside agent, such as Claude Code or Cursor, the lessons that person may see are sent to that agent. Its provider's own terms then apply.
 - **Live updates:** the Lorehive console receives a short notice each time something changes. The notice contains no personal data.
 
 ## Access control
 
-Lorehive shows a lesson to a person only if that person can access every repository and Jira project its evidence came from. The console's settings are only available to site administrators.
+An administrator can link each repository to a Jira project. A lesson learned there is shown only to people who can browse that project. Lessons from repositories with no linked project are visible to everyone on the site. The console, which shows everything, is only available to administrators.
 
 ## Logs
 
-Forge keeps operational logs that the developer can see in order to fix problems. Lorehive's logs contain identifiers such as work item keys, repository names, lesson IDs and connection IDs. They don't contain names, ticket text or code.
+Forge keeps operational logs that the developer can see in order to fix problems. Lorehive's logs contain identifiers such as work item keys, repository names, lesson IDs and connection IDs. Lorehive doesn't deliberately log people's names, ticket text or code, but an error message from a connected service could include some detail.
 
 ## How long data is kept, and removing it
 

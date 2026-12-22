@@ -1,6 +1,6 @@
 import { Engine } from '../core/engine';
 import { Store } from '../store/store';
-import { DEMO_STEPS, seededActivity } from './seed';
+import { DEMO_STEPS, demoActivity } from './seed';
 
 export async function runDemoStep(engine: Engine, stepId: string) {
   const step = DEMO_STEPS.find((s) => s.id === stepId);
@@ -24,6 +24,6 @@ export async function runFullDemo(store: Store, engine: Engine) {
   await resetDemo(store);
   await store.setMeta('demo', 'on');
   for (const s of DEMO_STEPS) await runDemoStep(engine, s.id);
-  const efficacy = await engine.measureAll(async (l) => seededActivity(l.topic));
+  const efficacy = await engine.measureAll(async (l) => demoActivity(l));
   return { efficacy };
 }

@@ -6,7 +6,7 @@
  * Authorisation always comes from `context.accountId` / asUser calls, never
  * from inputs (an agent may hallucinate inputs).
  */
-import { lessonsFor } from '../core/retrieve';
+import { evidenceVisibleTo, lessonsFor, visibleTo } from '../core/retrieve';
 import { COUNTED_LABEL, REJECT_LABELS, evaluateTopic, explainDecision } from '../core/promote';
 import { llmReranker } from './llm';
 import { engine, requesterFor, store } from './runtime';
@@ -83,7 +83,9 @@ function describe(l: Lesson) {
 
 export async function listLessonsAction(payload: { query?: string; status?: string }) {
   const q = (payload.query ?? '').toLowerCase();
+  const requester = await requesterFor();
   const lessons = (await store.listLessons())
+    .filter((l) => visibleTo(l, requester))
     .filter((l) => !payload.status || l.status === payload.status)
     .filter((l) => !q || `${l.title} ${l.rule} ${l.topic}`.toLowerCase().includes(q));
   return { lessons: lessons.slice(0, 20).map(describe) };
@@ -91,13 +93,15 @@ export async function listLessonsAction(payload: { query?: string; status?: stri
 
 /** "Why did our agents start doing X?" - the full evidence chain for a lesson. */
 export async function explainLessonAction(payload: { lessonId?: string; query?: string }) {
-  const all = await store.listLessons();
+  const requester = await requesterFor();
+  const all = (await store.listLessons()).filter((l) => visibleTo(l, requester));
   const q = (payload.query ?? '').toLowerCase();
   const lesson =
     all.find((l) => l.id === payload.lessonId) ??
     all.find((l) => q && `${l.title} ${l.rule} ${l.topic}`.toLowerCase().includes(q));
-  if (!lesson) return 'No matching lesson found.';
-  const evidence = await store.evidenceByTopic(lesson.topic, !!lesson.seeded);
+  if (!lesson) return 'No matching lesson found that you have access to.';
+  const allEvidence = await store.evidenceByTopic(lesson.topic, !!lesson.seeded);
+  const evidence = allEvidence.filter((e) => evidenceVisibleTo(e, requester));
   const decision = evaluateTopic(lesson.topic, evidence);
   return {
     lesson: describe(lesson),
@@ -114,6 +118,7 @@ export async function explainLessonAction(payload: { lessonId?: string; query?: 
       };
     }),
     promotion: explainDecision(decision),
+    hiddenEvidence: allEvidence.length - evidence.length,
   };
 }
 
@@ -123,7 +128,7 @@ export async function explainLessonAction(payload: { lessonId?: string; query?: 
  */
 export async function proposeVetoAction(payload: { lessonId: string; reason: string }, context: ActionContext) {
   const lesson = await store.getLesson(payload.lessonId);
-  if (!lesson) return `No lesson ${payload.lessonId}.`;
+  if (!lesson || !visibleTo(lesson, await requesterFor())) return `No lesson ${payload.lessonId} that you have access to.`;
   await store.setMeta(
     `veto-proposal:${lesson.id}`,
     JSON.stringify({ by: context.accountId, reason: String(payload.reason ?? '').slice(0, 500), at: new Date().toISOString() }),

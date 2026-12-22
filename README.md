@@ -35,7 +35,7 @@ flowchart LR
 
 1. **It learns from actions, not text.** Evidence is a revert, a fix-up commit pushed onto an agent's PR, a reopened ticket, or another vendor's review finding that a person applied. Text in tickets is recorded as a `text_claim` and can never count ([`src/core/harvest.ts`](src/core/harvest.ts)).
 2. **It promotes only on a quorum of independent, trusted evidence.** By default a lesson needs 2 distinct people in 2 distinct repos or projects. Each account gets one vote. Agents, flagged accounts, accounts under 30 days old, and same-vendor reviews don't count. Every piece of evidence gets a recorded verdict ([`src/core/promote.ts`](src/core/promote.ts)).
-3. **It filters every read by the requester's current permissions.** A lesson is shown only to someone who can access every repo and project its evidence came from ([`src/core/retrieve.ts`](src/core/retrieve.ts)).
+3. **It filters what agents and people read by their current permissions.** An admin links each repo to a Jira project; a lesson learned there is shown only to people who can browse that project. Repos with no linked project are visible to everyone on the site. Admins see everything in the console ([`src/core/retrieve.ts`](src/core/retrieve.ts)).
 4. **It compiles lessons into each vendor's own format, within a size budget.** Lorehive writes a hash-sealed managed block into each instruction file. Lessons that don't fit are served just in time through `lessons_for`. A file only links evidence from its own repo ([`src/core/compile.ts`](src/core/compile.ts)).
 5. **It checks that lessons work, and retires the ones that don't.** Lorehive compares how often a mistake recurs in canary repos (lesson delivered) and holdout repos, and retires lessons that make things worse. Outdated lessons are superseded (`validFrom` / `validTo`), not deleted ([`src/core/efficacy.ts`](src/core/efficacy.ts)).
 
@@ -64,7 +64,7 @@ Every decision is written to an append-only, hash-chained ledger ([`src/core/led
 
 ## Try it (judges)
 
-**Demo mode, no setup, about 3 minutes.** The console, guided demo, Jira panel and Confluence pages work on any site. The Librarian, Rovo chat answers via Teamwork Graph, the MCP tools and the Use Rovo automation step need **Rovo enabled** on the site.
+**Demo mode, no setup, about 3 minutes.** The console, guided demo, Jira panel and Confluence pages work on any site. The Librarian, Rovo chat answers via Teamwork Graph, the MCP tools and the Use Rovo automation step need **Rovo enabled** on the site. Standard Atlassian trials may not include Rovo; the free Codegeist development site (`forge site provision`) does.
 1. Install Lorehive from the installation link, choosing your Jira site.
 2. Open **Jira → Settings (⚙) → Apps → Lorehive**.
 3. Click **Start the guided demo**. The tour plays the story in 8 steps, and after each one it opens the tab that shows the result:
@@ -95,15 +95,16 @@ Every decision is written to an append-only, hash-chained ledger ([`src/core/led
 
 All demo data is **seeded** and labelled "seeded" wherever it appears. Seeded lessons are never written into real repos, never enforced on real PRs, and seeded evidence never counts toward a real lesson.
 
-**With real code (optional).** Connecting GitHub takes a GitHub App, about 10 minutes:
-1. **Create the app** with read and write access to contents, pull requests and checks, subscribed to the `push` and `pull_request` events, with its webhook pointing at the URL on the console's **Delivery** tab.
-2. **Store its credentials:**
+**The live GitHub path.** GitHub App credentials are Forge variables, which only the app's owner can set, so this path can't be switched on from an installation link. The demo video shows it running on real pull requests. To run it yourself, deploy Lorehive from source as your own app:
+1. **Deploy:** `npm install`, `npx forge register`, `npm run deploy`, then `npx forge install`.
+2. **Create a GitHub App** with read and write access to contents, pull requests and checks, subscribed to `push` and `pull_request`. Point its webhook at the URL on the console's **Delivery** tab.
+3. **Store its credentials,** then deploy again:
    ```bash
    npx forge variables set --encrypt GITHUB_APP_ID <id>
    npx forge variables set --encrypt GITHUB_APP_PRIVATE_KEY <the .pem file, base64-encoded>
    npx forge variables set --encrypt GITHUB_WEBHOOK_SECRET <secret>
    ```
-3. **Connect repos:** a repo appears on the **Delivery** tab when its first webhook arrives. Lorehive opens no PRs in it until an admin turns on **Open lesson PRs** for it.
+4. **Connect repos:** a repo appears on the **Delivery** tab when its first webhook arrives. Lorehive opens no PRs in it until an admin turns on **Open lesson PRs**.
 
 ## Threat model: memory poisoning
 

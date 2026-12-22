@@ -8,7 +8,7 @@ import { evaluateTopic, REJECT_LABELS } from '../core/promote';
 import { measure } from '../core/efficacy';
 import { verifyChain } from '../core/ledger';
 import { compileBlock, TARGETS } from '../core/compile';
-import { DEMO_PROJECTS, DEMO_REPOS, DEMO_STEPS, FLEET, seededActivity } from '../demo/seed';
+import { DEMO_PROJECTS, DEMO_REPOS, DEMO_STEPS, demoActivity, FLEET, seededActivity } from '../demo/seed';
 import { resetDemo, runDemoStep, runFullDemo } from '../demo/runner';
 import { engine, queues, repoConfigs, store } from './runtime';
 import { graphStatus } from './graph';
@@ -113,7 +113,7 @@ resolver.define('resetDemo', async () => {
 });
 
 resolver.define('measureNow', async () => {
-  const results = await engine({ demo: true }).measureAll(async (l) => seededActivity(l.topic));
+  const results = await engine({ demo: true }).measureAll(async (l) => demoActivity(l));
   return results.map((r) => ({ id: r.lesson.id, verdict: r.result.verdict }));
 });
 

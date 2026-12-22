@@ -182,6 +182,11 @@ export const DEMO_STEPS: DemoStep[] = [
  * - retries lesson: recurrence rises in canary repos -> harmful, retired
  * - tenant-check and @org/http2 lessons: lower recurrence in canary repos -> effective
  */
+export function demoActivity(l: { topic: string; seeded?: boolean }): RepoActivity[] {
+  // Real lessons get no seeded numbers: "insufficient data", never retired by the demo.
+  return l.seeded ? seededActivity(l.topic) : [];
+}
+
 export function seededActivity(topic: string): RepoActivity[] {
   if (topic === 'avoid:axios') {
     return [

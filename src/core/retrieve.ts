@@ -58,6 +58,13 @@ export function visibleTo(l: Lesson, r: Requester): boolean {
 
 // Function words, plus verbs that appear in almost every task or rule ("add",
 // "write", "always") and so carry no signal about which lesson applies.
+/** Evidence names a repo or project, so it follows the same rule as the lesson it supports. */
+export function evidenceVisibleTo(e: { scope: Scope }, r: Requester): boolean {
+  if (e.scope.repo) return !r.accessibleRepos || r.accessibleRepos.has(e.scope.repo);
+  if (e.scope.project) return !r.accessibleProjects || r.accessibleProjects.has(e.scope.project);
+  return true;
+}
+
 const STOP = new Set(
   (
     'a an the to of in on for and or with is are be this that it as at by from use using ' +
